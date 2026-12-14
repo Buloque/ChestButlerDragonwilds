@@ -420,3 +420,11 @@ Este arquivo funciona como memória persistente de todas as descobertas técnica
 
 - Atualizado `README.md` com suporte automático a 12 idiomas e `tests/mod.lua` (`20/20`).
 - Gerado `dist/ChestButler-v1.1.0.zip` com `i18n.lua` e scripts atualizados, enviado commit para `main` e publicada a Release `v1.1.0` no GitHub (`Buloque/ChestButlerDragonwilds`).
+
+
+### [2026-12-14] Correção de extensões para CurseForge (`RSDragonwilds-Z_ChestButler_Registry_P.pak`)
+
+- **Motivo:** CurseForge rejeitou `v1.0.0` por conter `.bin` (`AssetRegistry.bin`) e `.md` (`README.md`), aceitando apenas `.txt`, `.lua`, `.dll`, `.pak`, `.utoc`, `.ucas`.
+- **Solução:**
+  - Empacotado `mod/ChestButler/Paks/AssetRegistry.bin` dentro de `mod/ChestButler/Paks/RSDragonwilds-Z_ChestButler_Registry_P.pak` via `UnrealPak.exe` (mount point `../../../RSDragonwilds/Plugins/Amd/FSR/`), implantado em `Content\Paks\~mods\` e removido o `AssetRegistry.bin` solto de `Plugins\Amd\FSR\`.
+  - Reconstruído `dist/ChestButler-v1.1.0.zip` com `README.txt` e `LICENSE.txt` (sem `.bin`, sem `.md` e sem arquivo sem extensão), validado com assert estrito de extensões permitidas, e atualizado na Release `v1.1.0` no GitHub.
