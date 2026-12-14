@@ -103,6 +103,7 @@ local function typed(class)
   w.GetClass = function() return { GetFName = function() return str(class) end } end
   return w
 end
+local GAME_LANG = "pt-BR"
 local NO_COLUMN = false
 local function make_panel()
   local column, options, name_row = typed("VerticalBox"), typed("HorizontalBox"), typed("HorizontalBox")
@@ -159,7 +160,11 @@ local function run(actors, frozen, script, bag)
   ExecuteInGameThread = function(f) f() end
   ExecuteInGameThreadWithDelay = function(_, f) f() end
   local panel, loop = make_panel(), nil
-  StaticFindObject = function(path) return path:match("([^.]+)$") end
+  local i18n_lib = obj({ GetCurrentLanguage = function() return GAME_LANG end })
+  StaticFindObject = function(path)
+    if path:find("KismetInternationalizationLibrary", 1, true) then return i18n_lib end
+    return path:match("([^.]+)$")
+  end
   StaticConstructObject = function(class) return widget(class) end
   FName, FText = function(s) return s end, function(s) return s end
   LoopInGameThreadWithDelay = function(_, f) loop = f end
@@ -185,6 +190,7 @@ local function run(actors, frozen, script, bag)
   end
   package.loaded.ui = nil
   package.loaded.piece = nil
+  package.loaded.i18n = nil
   dofile("mod/ChestButler/Scripts/main.lua")
   if script then
     -- Abre a janela no inventário dado e devolve os controles criados pela interface.
@@ -758,6 +764,7 @@ do
   end
   package.loaded.ui = nil
   package.loaded.piece = nil
+  package.loaded.i18n = nil
   dofile("mod/ChestButler/Scripts/main.lua")
   press_mp()
   FindAllOf, FindFirstOf = orig_fao, orig_ffo
@@ -804,4 +811,49 @@ do
   assert(not out:find("interface:") and not out:find("PARADO:"), out)
 end
 
-print("mod: 19/19 cenários passaram")
+-- i18n: todas as 12 línguas têm todas as chaves e o idioma do jogo muda UI e peça automaticamente.
+do
+  local i18n = dofile("mod/ChestButler/Scripts/i18n.lua")
+  local locales = { "en", "pt", "es", "fr", "de", "it", "pl", "ru", "ja", "ko", "zh-Hans", "zh-Hant" }
+  for _, loc in ipairs(locales) do
+    assert(i18n.STRINGS[loc], "idioma ausente: " .. loc)
+    for k in pairs(i18n.STRINGS.en) do
+      assert(type(i18n.STRINGS[loc][k]) == "string" and i18n.STRINGS[loc][k] ~= "",
+        "chave ausente em " .. loc .. ": " .. k)
+    end
+  end
+  assert(i18n.normalize("pt-BR") == "pt" and i18n.normalize("en-US") == "en")
+  assert(i18n.normalize("es-419") == "es" and i18n.normalize("zh-CN") == "zh-Hans")
+  assert(i18n.normalize("zh-TW") == "zh-Hant" and i18n.normalize("xx-YY") == "en")
+
+  GAME_LANG = "en-US"
+  local b1 = butler_chest(100, inventory(4, {}))
+  local oak = chest(OAK, 150, inventory(4, {}))
+  settings_file = nil
+  local out = run({ b1, oak }, false, function(ui)
+    local v = ui.open(b1)
+    assert(v.store.content.text == "Store", v.store.content.text)
+    assert(v.tidy.content.text == "Organize", v.tidy.content.text)
+    assert(v.send_all.content.text == "Take All", v.send_all.content.text)
+    assert(v.mix.content.text == "Mix: ON", v.mix.content.text)
+    assert(v.ext_title.text == "Network Extractor (4 free)", v.ext_title.text)
+  end)
+  assert(not out:find("interface:"), out)
+
+  local da = obj({ DisplayName = "", Description = "", BuildingPieceDataIndex = 773, GetFullName = function() return "DA_ChestButler" end })
+  local orig_sfo, orig_la = StaticFindObject, LoadAsset
+  LoadAsset = function() end
+  StaticFindObject = function(p)
+    if p:find("DA_ChestButler", 1, true) then return da end
+  end
+  local reg = dofile("mod/ChestButler/Scripts/piece.lua")
+  local orig_loop = LoopInGameThreadWithDelay
+  LoopInGameThreadWithDelay = function() end
+  reg({ log = function() end, valid = function(o) return type(o) == "table" and o.IsValid and o:IsValid() end,
+    tr = function(k) return i18n.t("en", k) end, lang = function() return "en" end })
+  StaticFindObject, LoadAsset, LoopInGameThreadWithDelay = orig_sfo, orig_la, orig_loop
+  assert(da.DisplayName == "Butler Chest", "DisplayName em inglês")
+  GAME_LANG = "pt-BR"
+end
+
+print("mod: 20/20 cenários passaram")

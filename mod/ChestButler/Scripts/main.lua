@@ -4,6 +4,7 @@ local HERE = debug.getinfo(1, "S").source:sub(2):match("^(.*)[\\/]") or "."
 package.path = HERE .. "/?.lua;" .. package.path
 local net = require("domain.network")
 local category = require("domain.category")
+local i18n = require("i18n")
 
 local RADIUS = 2400 -- 24 m a partir do Mordomo
 local REACH = 500 -- distância máxima do jogador ao Mordomo
@@ -20,18 +21,20 @@ local running = false
 -- "Misturar" e o filtro de cada baú (pela chave SpudGuid).
 -- shortcut: um arquivo só para todos os mundos; separar por mundo quando houver como identificá-lo.
 local SETTINGS = HERE .. "/../settings.txt"
-local settings = { mix = true, auto_store = true, include_hotbar = false, modes = {} }
+local settings = { mix = true, auto_store = true, include_hotbar = false, lang = nil, modes = {} }
 do
   local file = io.open(SETTINGS, "r")
   if file then
     for line in file:lines() do
-      local key, value = line:match("^([%w_]+)=([%w_]+)")
+      local key, value = line:match("^([%w_]+)=([%w_%-]+)")
       if key == "mix" then
         settings.mix = value == "on"
       elseif key == "auto_store" then
         settings.auto_store = value == "on"
       elseif key == "include_hotbar" then
         settings.include_hotbar = value == "on"
+      elseif key == "lang" then
+        settings.lang = value
       elseif key then
         settings.modes[key] = value
       end
@@ -46,6 +49,7 @@ local function save_settings()
   file:write("mix=", settings.mix and "on" or "off", "\n")
   file:write("auto_store=", settings.auto_store and "on" or "off", "\n")
   file:write("include_hotbar=", settings.include_hotbar and "on" or "off", "\n")
+  if settings.lang then file:write("lang=", settings.lang, "\n") end
   for key, mode in pairs(settings.modes) do file:write(key, "=", mode, "\n") end
   file:close()
 end
@@ -417,9 +421,17 @@ RegisterKeyBind(Key.F7, { ModifierKey.CONTROL }, function()
   ExecuteInGameThread(function() store() end)
 end)
 
-require("piece")({ log = log, valid = valid, local_player_controller = local_player_controller })
+local function current_lang()
+  return i18n.detect(valid, settings.lang)
+end
+
+local function tr(key, ...)
+  return i18n.t(current_lang(), key, ...)
+end
+
+require("piece")({ log = log, valid = valid, local_player_controller = local_player_controller, tr = tr, lang = current_lang })
 require("ui")({
-  log = log, valid = valid, settings = settings, save = save_settings,
+  log = log, valid = valid, settings = settings, save = save_settings, tr = tr, lang = current_lang,
   store = store, stock = stock, pull = pull, tidy = tidy, send_all = send_all, input_state = input_state,
   chest_inventory = chest_inventory, chest_key = chest_key, is_butler = is_butler, near_butler = near_butler,
 })

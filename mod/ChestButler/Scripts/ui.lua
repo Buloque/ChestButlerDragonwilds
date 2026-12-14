@@ -33,14 +33,16 @@ local FLAT_BRUSHES = {
   "BackgroundImage", "BackgroundHoveredImage", "BackgroundPressedImage",
 }
 local MODES = {
-  { "default", "Padrão", "Agrupa por categoria; com Misturar ON aceita o que sobrar." },
-  { "strict_type", "Só Mesmo Tipo", "Só a mesma categoria do que já está dentro." },
-  { "same_items", "Itens do Baú", "Só itens iguais aos que já estão dentro." },
-  { "blocked", "Bloqueado", "O Mordomo ignora este baú." },
+  { "default", "mode_default", "mode_default_desc" },
+  { "strict_type", "mode_strict_type", "mode_strict_type_desc" },
+  { "same_items", "mode_same_items", "mode_same_items_desc" },
+  { "blocked", "mode_blocked", "mode_blocked_desc" },
 }
 
 return function(mod)
   local valid, settings = mod.valid, mod.settings
+  local tr = mod.tr or function(k) return k end
+  local get_lang = mod.lang or function() return "pt" end
   local panel, view, serial, wait, last_error = nil, nil, 0, 0, nil
   local session = os.time()
 
@@ -278,30 +280,30 @@ return function(mod)
         if valid(navigation[k]) then vanilla_options[#vanilla_options + 1] = navigation[k] end
       end
     end
-    local v = { root = new(tree, "VerticalBox"), modes = {}, rows = {}, buttons = {}, list = {}, offset = 0, query = "",
+    local v = { root = new(tree, "VerticalBox"), modes = {}, mode_texts = {}, rows = {}, buttons = {}, list = {}, offset = 0, query = "",
       rmb_was_down = false, pending_qty_item = nil, slider_val = 1.0, vanilla_options = vanilla_options,
-      last_actor = nil, last_butler = false, tree = tree, native_font = native_font }
+      last_actor = nil, last_butler = false, tree = tree, native_font = native_font, lang = get_lang() }
     v.store_card = card(tree, v.root, CARD_BG, { Left = 6, Top = 4, Right = 6, Bottom = 4 })
     local store_box = new(tree, "VerticalBox")
     v.store_card:SetContent(store_box)
     v.store_row = new(tree, "HorizontalBox")
     store_box:AddChild(v.store_row)
-    v.store, _, v.store_btn = button(tree, v.store_row, "Guardar", native_font, BTN_PRIMARY, nil, v.buttons)
-    v.tidy, _, v.tidy_btn = button(tree, v.store_row, "Organizar", native_font, BTN_BG, nil, v.buttons)
-    v.send_all, _, v.send_all_btn = button(tree, v.store_row, "Pegar Tudo", native_font, BTN_BG, nil, v.buttons)
+    v.store, v.store_text, v.store_btn = button(tree, v.store_row, tr("btn_store"), native_font, BTN_PRIMARY, nil, v.buttons)
+    v.tidy, v.tidy_text, v.tidy_btn = button(tree, v.store_row, tr("btn_tidy"), native_font, BTN_BG, nil, v.buttons)
+    v.send_all, v.send_all_text, v.send_all_btn = button(tree, v.store_row, tr("btn_take_all"), native_font, BTN_BG, nil, v.buttons)
     v.opts_row = new(tree, "HorizontalBox")
     local opts_slot = store_box:AddChild(v.opts_row)
     pcall(function() opts_slot:SetPadding({ Top = 2 }) end)
-    v.mix, v.mix_text = checkbox(tree, v.opts_row, "Misturar", native_font)
-    v.auto_store = checkbox(tree, v.opts_row, "Auto-guardar", native_font)
-    v.include_hotbar = checkbox(tree, v.opts_row, "Barra Rápida", native_font)
+    v.mix, v.mix_text = checkbox(tree, v.opts_row, tr("opt_mix"), native_font)
+    v.auto_store, v.auto_store_text = checkbox(tree, v.opts_row, tr("opt_auto_store"), native_font)
+    v.include_hotbar, v.include_hotbar_text = checkbox(tree, v.opts_row, tr("opt_hotbar"), native_font)
 
     v.filter_card = card(tree, v.root, CARD_BG, { Left = 6, Top = 4, Right = 6, Bottom = 4 })
     local filter_box = new(tree, "VerticalBox")
     v.filter_card:SetContent(filter_box)
     v.filter_row = new(tree, "HorizontalBox")
     filter_box:AddChild(v.filter_row)
-    for i, mode in ipairs(MODES) do v.modes[i] = checkbox(tree, v.filter_row, mode[2], native_font) end
+    for i, mode in ipairs(MODES) do v.modes[i], v.mode_texts[i] = checkbox(tree, v.filter_row, tr(mode[2]), native_font) end
     v.summary = text(tree, filter_box, "", SUMMARY_SIZE, native_font)
     set_color(v.summary, MUTED)
     pcall(function() v.summary:SetAutoWrapText(true) end)
@@ -312,15 +314,15 @@ return function(mod)
     local ext_head = new(tree, "HorizontalBox")
     ext_box:AddChild(ext_head)
     v.ext_title = new(tree, "TextBlock")
-    v.ext_title:SetText(FText("Extrator da Rede"))
+    v.ext_title:SetText(FText(tr("ext_title")))
     style_text(v.ext_title, LABEL_SIZE, native_font)
     set_color(v.ext_title, GOLD)
     local title_slot = ext_head:AddChildToHorizontalBox(v.ext_title)
     pcall(function() title_slot:SetSize(FILL); title_slot:SetVerticalAlignment(VCENTER) end)
-    v.refresh, _, v.refresh_btn = button(tree, ext_head, "Atualizar", native_font, BTN_BG, nil, v.buttons)
+    v.refresh, v.refresh_text, v.refresh_btn = button(tree, ext_head, tr("btn_refresh"), native_font, BTN_BG, nil, v.buttons)
 
     local search_wrap
-    search_wrap, v.search = dark_input(tree, navigation, "Buscar item...", nil, native_font)
+    search_wrap, v.search = dark_input(tree, navigation, tr("search_hint"), nil, native_font)
     local sw_slot = ext_box:AddChild(search_wrap)
     pcall(function() sw_slot:SetPadding({ Left = 0, Top = 4, Right = 0, Bottom = 2 }) end)
 
@@ -342,24 +344,26 @@ return function(mod)
       pcall(function() hr_slot:SetPadding({ Top = 2, Bottom = 2 }) end)
     end
     local tex_lmb, tex_rmb, tex_shift = load_tex(ICON_LMB), load_tex(ICON_RMB), load_tex(ICON_SHIFT)
-    hint_text(hint_tree, v.hint_row, "Puxar 1", native_font, 5)
-    hint_icon(hint_tree, v.hint_row, tex_lmb, "Esq", 24, 24, native_font, 14)
-    hint_text(hint_tree, v.hint_row, "Pilha", native_font, 5)
-    hint_icon(hint_tree, v.hint_row, tex_shift, "Shift", 44, 24, native_font, 3)
-    hint_text(hint_tree, v.hint_row, "+", native_font, 3)
-    hint_icon(hint_tree, v.hint_row, tex_lmb, "Esq", 24, 24, native_font, 14)
-    hint_text(hint_tree, v.hint_row, "Qtd", native_font, 5)
-    hint_icon(hint_tree, v.hint_row, tex_rmb, "Dir", 24, 24, native_font, 14)
-    hint_text(hint_tree, v.hint_row, "Tudo", native_font, 5)
-    hint_icon(hint_tree, v.hint_row, tex_shift, "Shift", 44, 24, native_font, 3)
-    hint_text(hint_tree, v.hint_row, "+", native_font, 3)
-    hint_icon(hint_tree, v.hint_row, tex_rmb, "Dir", 24, 24, native_font, 0)
+    v.hint_labels = {
+      pull1 = hint_text(hint_tree, v.hint_row, tr("hint_pull_1"), native_font, 5),
+      lmb1 = hint_icon(hint_tree, v.hint_row, tex_lmb, tr("key_lmb"), 24, 24, native_font, 14),
+      stack = hint_text(hint_tree, v.hint_row, tr("hint_stack"), native_font, 5),
+      sh1 = hint_icon(hint_tree, v.hint_row, tex_shift, tr("key_shift"), 44, 24, native_font, 3),
+      plus1 = hint_text(hint_tree, v.hint_row, "+", native_font, 3),
+      lmb2 = hint_icon(hint_tree, v.hint_row, tex_lmb, tr("key_lmb"), 24, 24, native_font, 14),
+      qty = hint_text(hint_tree, v.hint_row, tr("hint_qty"), native_font, 5),
+      rmb1 = hint_icon(hint_tree, v.hint_row, tex_rmb, tr("key_rmb"), 24, 24, native_font, 14),
+      all = hint_text(hint_tree, v.hint_row, tr("hint_all"), native_font, 5),
+      sh2 = hint_icon(hint_tree, v.hint_row, tex_shift, tr("key_shift"), 44, 24, native_font, 3),
+      plus2 = hint_text(hint_tree, v.hint_row, "+", native_font, 3),
+      rmb2 = hint_icon(hint_tree, v.hint_row, tex_rmb, tr("key_rmb"), 24, 24, native_font, 0),
+    }
 
     v.qty_bar = card(tree, ext_box, BTN_BG, { Left = 6, Top = 3, Right = 6, Bottom = 3 })
     local qty_row = new(tree, "HorizontalBox")
     v.qty_bar:SetContent(qty_row)
     v.qty_label = new(tree, "TextBlock")
-    v.qty_label:SetText(FText("Quantidade:"))
+    v.qty_label:SetText(FText(tr("qty_label")))
     style_text(v.qty_label, SUMMARY_SIZE, native_font)
     set_color(v.qty_label, GOLD)
     local ql_slot = qty_row:AddChildToHorizontalBox(v.qty_label)
@@ -367,12 +371,12 @@ return function(mod)
     local qty_size = new(tree, "SizeBox")
     pcall(function() qty_size:SetWidthOverride(48) end)
     local qty_wrap
-    qty_wrap, v.qty = dark_input(tree, navigation, "Qtd", "5", native_font)
+    qty_wrap, v.qty = dark_input(tree, navigation, tr("qty_hint"), "5", native_font)
     qty_size:SetContent(qty_wrap)
     local qs_slot = qty_row:AddChildToHorizontalBox(qty_size)
     pcall(function() qs_slot:SetVerticalAlignment(VCENTER); qs_slot:SetPadding({ Right = 4 }) end)
-    v.qty_ok = button(tree, qty_row, "Puxar", native_font, BTN_PRIMARY, { Left = 8, Top = 2, Right = 8, Bottom = 2 }, v.buttons)
-    v.qty_cancel = button(tree, qty_row, "X", native_font, ROW_A, { Left = 6, Top = 2, Right = 6, Bottom = 2 }, v.buttons)
+    v.qty_ok, v.qty_ok_text = button(tree, qty_row, tr("btn_pull"), native_font, BTN_PRIMARY, { Left = 8, Top = 2, Right = 8, Bottom = 2 }, v.buttons)
+    v.qty_cancel, v.qty_cancel_text = button(tree, qty_row, tr("btn_cancel"), native_font, ROW_A, { Left = 6, Top = 2, Right = 6, Bottom = 2 }, v.buttons)
     v.qty_bar:SetVisibility(COLLAPSED)
 
     local list_row = new(tree, "HorizontalBox")
@@ -546,7 +550,7 @@ return function(mod)
     pcall(function() view.list_vbox:ClearChildren() end)
     view.rows = {}
     if total == 0 then
-      local empty = text(view.tree, view.list_vbox, "Nenhum item nos baús próximos.", SUMMARY_SIZE, view.native_font)
+      local empty = text(view.tree, view.list_vbox, tr("empty_list"), SUMMARY_SIZE, view.native_font)
       set_color(empty, MUTED)
       return
     end
@@ -601,8 +605,29 @@ return function(mod)
     view.list = list or {}
     view.query = query
     if not keep_offset then view.offset = 0 end
-    view.ext_title:SetText(FText("Extrator da Rede (" .. tostring(free or 0) .. " livres)"))
+    view.ext_title:SetText(FText(tr("ext_title_free", free or 0)))
     render_window()
+  end
+
+  local function apply_lang()
+    local lang = get_lang()
+    if view.lang == lang then return end
+    view.lang = lang
+    view.store_text:SetText(FText(tr("btn_store")))
+    view.tidy_text:SetText(FText(tr("btn_tidy")))
+    view.send_all_text:SetText(FText(tr("btn_take_all")))
+    view.refresh_text:SetText(FText(tr("btn_refresh")))
+    view.auto_store_text:SetText(FText(tr("opt_auto_store")))
+    view.include_hotbar_text:SetText(FText(tr("opt_hotbar")))
+    for i, mode in ipairs(MODES) do view.mode_texts[i]:SetText(FText(tr(mode[2]))) end
+    pcall(function() view.search:SetHintText(FText(tr("search_hint"))) end)
+    pcall(function() view.qty:SetHintText(FText(tr("qty_hint"))) end)
+    view.qty_ok_text:SetText(FText(tr("btn_pull")))
+    view.qty_cancel_text:SetText(FText(tr("btn_cancel")))
+    view.hint_labels.pull1:SetText(FText(tr("hint_pull_1")))
+    view.hint_labels.stack:SetText(FText(tr("hint_stack")))
+    view.hint_labels.qty:SetText(FText(tr("hint_qty")))
+    view.hint_labels.all:SetText(FText(tr("hint_all")))
   end
 
   local function show(key)
@@ -610,13 +635,13 @@ return function(mod)
     local selected = (raw and raw ~= "butler") and raw or "default"
     for i, mode in ipairs(MODES) do view.modes[i]:SetIsChecked(mode[1] == selected) end
     view.mix:SetIsChecked(settings.mix)
-    view.mix_text:SetText(FText(settings.mix and "Misturar: ON" or "Misturar: OFF"))
+    view.mix_text:SetText(FText(tr(settings.mix and "opt_mix_on" or "opt_mix_off")))
     view.auto_store:SetIsChecked(settings.auto_store)
     view.include_hotbar:SetIsChecked(settings.include_hotbar == true)
-    local summary = "Salve o jogo antes de configurar este baú novo."
+    local summary = tr("save_first")
     if key then
       for _, mode in ipairs(MODES) do
-        if mode[1] == selected then summary = mode[3] end
+        if mode[1] == selected then summary = tr(mode[3]) end
       end
     end
     view.summary:SetText(FText(summary))
@@ -652,6 +677,7 @@ return function(mod)
         return
       end
       local near = (not butler) and mod.near_butler(actor) or false
+      apply_lang()
       sync_layout(butler, near)
       view.store:SetIsChecked(false)
       view.tidy:SetIsChecked(false)
@@ -772,7 +798,7 @@ return function(mod)
             mod.pull(actor, r.item, r.total, on_done)
           else
             view.pending_qty_item = r.item
-            view.qty_label:SetText(FText("Puxar " .. r.name .. ":"))
+            view.qty_label:SetText(FText(tr("qty_pull_item", r.name)))
             view.qty_bar:SetVisibility(VISIBLE)
           end
           break

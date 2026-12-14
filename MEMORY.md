@@ -401,3 +401,22 @@ Este arquivo funciona como memória persistente de todas as descobertas técnica
   - Executados `tests/run.lua` (**20/20**) e `tests/mod.lua` (**19/19**).
   - Gerado pacote de distribuição `dist/ChestButler-v1.0.0.zip` contendo `RSDragonwilds/Binaries/Win64/ue4ss/Mods/ChestButler/`, `RSDragonwilds/Content/Paks/~mods/RSDragonwilds-Z_ChestButler_P.{pak,utoc,ucas}`, `RSDragonwilds/Plugins/Amd/FSR/AssetRegistry.bin`, `README.md` e `LICENSE`.
   - Publicado repositório público `Buloque/ChestButlerDragonwilds` no GitHub com tag e Release `v1.0.0`.
+
+
+### [2026-12-14] Detecção automática de idioma e suporte a 12 línguas (`i18n.lua`)
+
+- **Novo módulo (`mod/ChestButler/Scripts/i18n.lua`):**
+  - Detecção automática via `UKismetInternationalizationLibrary:GetCurrentLanguage()` (com fallback para `GetCurrentCulture()`, override opcional `lang=<code>` em `settings.txt`, e fallback seguro para `en`).
+  - Tradução completa de todos os textos da UI e da peça construível em **12 idiomas**: `en`, `pt`, `es`, `fr`, `de`, `it`, `pl`, `ru`, `ja`, `ko`, `zh-Hans`, `zh-Hant`.
+- **Integração (`main.lua`, `piece.lua`, `ui.lua`):**
+  - `main.lua`: carrega `i18n`, lê/preserva `lang=` opcional no `settings.txt` e fornece `tr` / `lang` para `piece.lua` e `ui.lua`.
+  - `piece.lua`: atualiza `DisplayName` e `Description` de `DA_ChestButler` em runtime quando o idioma muda.
+  - `ui.lua`: substitui todos os textos fixos por `tr(...)` e atualiza os rótulos via `apply_lang()` ao abrir o baú se o idioma do jogo tiver mudado.
+- **Testes e deploy:** `tests/run.lua` (**20/20**) e `tests/mod.lua` (**20/20**, validando todas as chaves nos 12 idiomas, normalização e troca dinâmica para `en-US`) passando; `i18n.lua`, `main.lua`, `ui.lua` e `piece.lua` copiados para `ue4ss\Mods\ChestButler\Scripts\`.
+- **Pendente / Riscos residuais:** ainda não testado ao vivo no jogo trocando o idioma nas configurações; também vale atualizar o `dist/ChestButler-v1.0.0.zip` e o repositório GitHub quando for lançar a próxima release (ex.: `v1.1.0`).
+
+
+### [2026-12-14] Release v1.1.0 publicada no GitHub
+
+- Atualizado `README.md` com suporte automático a 12 idiomas e `tests/mod.lua` (`20/20`).
+- Gerado `dist/ChestButler-v1.1.0.zip` com `i18n.lua` e scripts atualizados, enviado commit para `main` e publicada a Release `v1.1.0` no GitHub (`Buloque/ChestButlerDragonwilds`).

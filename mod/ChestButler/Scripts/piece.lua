@@ -24,7 +24,7 @@ local ASH_FIELDS = {
 return function(mod)
   local valid = mod.valid
   local da_cached, ash_cached, logged_da, ash_copied = nil, nil, false, false
-  local last_sub_obj, last_sub_key, last_prog = nil, nil, nil
+  local last_sub_obj, last_sub_key, last_prog, last_lang = nil, nil, nil, nil
 
   local function find_da()
     local obj = StaticFindObject and StaticFindObject(DA_PATH)
@@ -172,9 +172,21 @@ return function(mod)
     end
   end
 
+  local function apply_piece_lang(da)
+    if not (mod.tr and mod.lang) then return end
+    local l = mod.lang()
+    if l == last_lang then return end
+    last_lang = l
+    if FText then
+      pcall(function() da.DisplayName = FText(mod.tr("piece_name")) end)
+      pcall(function() da.Description = FText(mod.tr("piece_desc")) end)
+    end
+  end
+
   local function step()
     local da = load_da()
     if not da then return end
+    apply_piece_lang(da)
     local ash = load_ash()
     if not ash_copied and valid(ash) then
       sync_from_ash(da, ash)
