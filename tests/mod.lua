@@ -338,7 +338,10 @@ do
     assert(ui.panel.VerticalNavigation.LabelNameHorizontalBox.parent.visibility == 1, "Mordomo oculta Nome/Vinculado/Privado")
     assert(ui.panel.InventoryInputs.InputsTakeAll.visibility == 1 and ui.panel.InventoryInputs.footer_box.children[4].visibility == 0,
       "Mordomo substitui rodapé pelo tutorial")
-    assert(view.send_all.content.text == "Pegar Tudo", "botão renomeado para Pegar Tudo")
+    ui.panel.InventoryInputs.InputsTakeAll.visibility = 0 -- jogo tentou reexibir
+    ui.tick()
+    assert(ui.panel.InventoryInputs.InputsTakeAll.visibility == 1, "reoculta rodapé vanilla se o jogo reexibir")
+    assert(view.send_all.content.content.text == "Pegar Tudo", "botão renomeado para Pegar Tudo")
     assert(view.root.visibility == 0 and view.store_row.visibility == 0 and view.store.visibility == 0 and view.mix.visibility == 0 and view.filter_row.visibility == 1)
     assert(view.mix.checked and view.mix.content.text == "Misturar: ON")
     view.mix.checked = false
@@ -456,7 +459,7 @@ do
     local view = ui.open(oak)
     local label = ui.panel.VerticalNavigation.LabelNameHorizontalBox.children[1]
     assert(label.Font.Size == 13, "não pode mutar a fonte nativa")
-    assert(view.store.content.Font.Object == "GameFont" and view.store.content.Font.Size == 11, "fonte do rótulo")
+    assert(view.store.content.content.Font.Object == "GameFont" and view.store.content.content.Font.Size == 11, "fonte do rótulo")
     assert(view.modes[1].content.Font.Object == "GameFont" and view.modes[1].content.Font.Size == 11, "fonte do modo")
     local summary = view.summary
     assert(summary.Font.Object == "GameFont" and summary.Font.Size == 10 and summary.auto_wrap == true, "resumo")
@@ -832,9 +835,9 @@ do
   settings_file = nil
   local out = run({ b1, oak }, false, function(ui)
     local v = ui.open(b1)
-    assert(v.store.content.text == "Store", v.store.content.text)
-    assert(v.tidy.content.text == "Organize", v.tidy.content.text)
-    assert(v.send_all.content.text == "Take All", v.send_all.content.text)
+    assert(v.store.content.content.text == "Store", v.store.content.content.text)
+    assert(v.tidy.content.content.text == "Organize", v.tidy.content.content.text)
+    assert(v.send_all.content.content.text == "Take All", v.send_all.content.content.text)
     assert(v.mix.content.text == "Mix: ON", v.mix.content.text)
     assert(v.ext_title.text == "Network Extractor (4 free)", v.ext_title.text)
   end)

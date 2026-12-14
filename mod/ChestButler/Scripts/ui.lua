@@ -149,15 +149,19 @@ return function(mod)
     local hover = (bg == BTN_PRIMARY) and BTN_PRIMARY_HOVER or BTN_HOVER
     local border = new(tree, "Border")
     style_border(border, base, OUTLINE_GOLD)
-    pcall(function() border:SetPadding(pad or { Left = 8, Top = 3, Right = 8, Bottom = 3 }) end)
+    pcall(function() border:SetPadding({ Left = 0, Top = 0, Right = 0, Bottom = 0 }) end)
     local box = new(tree, "CheckBox")
     box.IsFocusable = false
     make_flat_clickable(box)
+    local inner = new(tree, "Border")
+    pcall(function() inner:SetBrushColor({ R = 0, G = 0, B = 0, A = 0 }) end)
+    pcall(function() inner:SetPadding(pad or { Left = 8, Top = 3, Right = 8, Bottom = 3 }) end)
     local caption = new(tree, "TextBlock")
     caption:SetText(FText(label))
     style_text(caption, LABEL_SIZE, native_font)
     if bg == BTN_PRIMARY then set_color(caption, GOLD) end
-    box:SetContent(caption)
+    inner:SetContent(caption)
+    box:SetContent(inner)
     border:SetContent(box)
     local slot = row:AddChildToHorizontalBox(border)
     pcall(function() slot:SetPadding({ Left = 2, Top = 1, Right = 4, Bottom = 1 }); slot:SetVerticalAlignment(VCENTER) end)
@@ -705,6 +709,18 @@ return function(mod)
     end
 
     if view.butler then
+      for _, w in ipairs(view.vanilla_inputs or {}) do
+        if valid(w) then
+          local ok_v, vis = pcall(function() return w:GetVisibility() end)
+          if ok_v and vis ~= COLLAPSED then set_footer_mode(true); break end
+        end
+      end
+      for _, w in ipairs(view.vanilla_options or {}) do
+        if valid(w) then
+          local ok_v, vis = pcall(function() return w:GetVisibility() end)
+          if ok_v and vis ~= COLLAPSED then set_vanilla_options(false); break end
+        end
+      end
       local function on_done()
         if view and view.butler then render_extractor(actor, true) end
       end

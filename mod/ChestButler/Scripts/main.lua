@@ -263,46 +263,57 @@ local function finish(message, on_done)
   if on_done then pcall(on_done) end
 end
 
--- Um movimento por vez: confere antes, executa, e só segue quando o jogo mostra o resultado.
+-- Um movimento por vez: executa e confere na hora (instantâneo no host/solo); se ainda
+-- não replicou (cliente multiplayer), aguarda com atraso curto até confirmar.
 local function execute(controller, inventories, moves, i, done_msg, on_done)
-  local m = moves[i]
-  if not m then return finish(done_msg or "Concluído", on_done) end
-  local source, target = inventories[m.from], inventories[m.to]
-  local item, have = slot_state(source, m.from_slot)
-  local there, there_count = slot_state(target, m.to_slot)
-  assert(valid(controller), "sem jogador")
+  while moves[i] do
+    local m = moves[i]
+    local source, target = inventories[m.from], inventories[m.to]
+    local item, have = slot_state(source, m.from_slot)
+    local there, there_count = slot_state(target, m.to_slot)
+    assert(valid(controller), "sem jogador")
 
-  if m.swap then
-    assert(item ~= nil and there ~= nil, "origem ou destino vazio na troca")
-    controller:MoveItemBetweenInventories(source, m.from_slot, target, m.to_slot)
-  else
-    assert(item == m.item and have >= m.count, "a origem mudou")
-    assert(there == nil or there == m.item, "o destino mudou")
-    if have == m.count then
+    if m.swap then
+      assert(item ~= nil and there ~= nil, "origem ou destino vazio na troca")
       controller:MoveItemBetweenInventories(source, m.from_slot, target, m.to_slot)
     else
-      controller:SplitAndPutStack(source, m.from_slot, m.count, target, m.to_slot)
+      assert(item == m.item and have >= m.count, "a origem mudou")
+      assert(there == nil or there == m.item, "o destino mudou")
+      if have == m.count then
+        controller:MoveItemBetweenInventories(source, m.from_slot, target, m.to_slot)
+      else
+        controller:SplitAndPutStack(source, m.from_slot, m.count, target, m.to_slot)
+      end
+    end
+
+    local function is_applied()
+      local now_itemA, now_have = slot_state(source, m.from_slot)
+      local now_itemB, now_count = slot_state(target, m.to_slot)
+      if m.swap then
+        return now_itemA == there and now_have == there_count and now_itemB == item and now_count == have
+      end
+      return now_have == have - m.count and now_itemB == m.item and now_count == there_count + m.count
+    end
+
+    if is_applied() then
+      i = i + 1
+    else
+      local function confirm(tries)
+        ExecuteInGameThreadWithDelay(30, function()
+          local ok, err = pcall(function()
+            if is_applied() then
+              return execute(controller, inventories, moves, i + 1, done_msg, on_done)
+            end
+            assert(tries > 1, "o jogo não aplicou o movimento " .. i)
+            confirm(tries - 1)
+          end)
+          if not ok then finish("PARADO: " .. tostring(err), on_done) end
+        end)
+      end
+      return confirm(60)
     end
   end
-
-  local function confirm(tries)
-    ExecuteInGameThreadWithDelay(100, function()
-      local ok, err = pcall(function()
-        local now_itemA, now_have = slot_state(source, m.from_slot)
-        local now_itemB, now_count = slot_state(target, m.to_slot)
-        local applied = m.swap
-          and (now_itemA == there and now_have == there_count and now_itemB == item and now_count == have)
-          or (now_have == have - m.count and now_itemB == m.item and now_count == there_count + m.count)
-        if applied then
-          return execute(controller, inventories, moves, i + 1, done_msg, on_done)
-        end
-        assert(tries > 1, "o jogo não aplicou o movimento " .. i)
-        confirm(tries - 1)
-      end)
-      if not ok then finish("PARADO: " .. tostring(err), on_done) end
-    end)
-  end
-  confirm(20)
+  finish(done_msg or "Concluído", on_done)
 end
 
 local function store(chosen, on_done)

@@ -435,3 +435,13 @@ Este arquivo funciona como memória persistente de todas as descobertas técnica
 - Removido `RSDragonwilds-Z_ChestButler_Registry_P.pak` (sem `.utoc` correspondente, o UE 5.6 falhava com `IoStore container ...Registry_P.utoc not found`).
 - Embutido `AssetRegistry.bin` diretamente no `RSDragonwilds-Z_ChestButler_P.pak` (`2285` bytes, mount point `../../../RSDragonwilds/Plugins/Amd/FSR/`), mantendo o trio `RSDragonwilds-Z_ChestButler_P.{pak,utoc,ucas}` em `Content\Paks\~mods\`.
 - Reconstruído `dist/ChestButler-v1.1.0.zip` (100% extensões permitidas pelo CurseForge) e atualizada a Release `v1.1.0` no GitHub.
+
+
+### [2026-12-14] Movimentos instantâneos, área clicável total nos botões e fix de sobreposição no rodapé
+
+- **`mod/ChestButler/Scripts/main.lua`:**
+  - `execute()` agora itera em loop `while` e verifica `is_applied()` imediatamente após cada `MoveItemBetweenInventories` / `SplitAndPutStack`, avançando em `0 ms` no solo/host e recorrendo a polling assíncrono (`30 ms`, até 60 tentativas) apenas quando a replicação remota ainda não aplicou.
+- **`mod/ChestButler/Scripts/ui.lua`:**
+  - `button()` agora aplica padding em um `UBorder` transparente *dentro* do `UCheckBox` (e `0` na borda externa), tornando 100% da área do botão clicável.
+  - `tick()` garante que `vanilla_inputs` (`Pegar Tudo [R] / Preencher pilhas [F] / Organizar [SPACE]`) e `vanilla_options` (`Nome / Vinculado / Privado`) permaneçam `COLLAPSED` enquanto o Baú Mordomo estiver aberto mesmo se o jogo tentar reexibi-los.
+- **Testes, deploy e Release:** `tests/run.lua` (**20/20**) e `tests/mod.lua` (**20/20**) passando; scripts implantados em `ue4ss\Mods\ChestButler\Scripts\`, `dist/ChestButler-v1.1.0.zip` reconstruído e atualizado na Release `v1.1.0` do GitHub.
