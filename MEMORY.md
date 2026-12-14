@@ -428,3 +428,10 @@ Este arquivo funciona como memória persistente de todas as descobertas técnica
 - **Solução:**
   - Empacotado `mod/ChestButler/Paks/AssetRegistry.bin` dentro de `mod/ChestButler/Paks/RSDragonwilds-Z_ChestButler_Registry_P.pak` via `UnrealPak.exe` (mount point `../../../RSDragonwilds/Plugins/Amd/FSR/`), implantado em `Content\Paks\~mods\` e removido o `AssetRegistry.bin` solto de `Plugins\Amd\FSR\`.
   - Reconstruído `dist/ChestButler-v1.1.0.zip` com `README.txt` e `LICENSE.txt` (sem `.bin`, sem `.md` e sem arquivo sem extensão), validado com assert estrito de extensões permitidas, e atualizado na Release `v1.1.0` no GitHub.
+
+
+### [2026-12-14] AssetRegistry.bin embutido em RSDragonwilds-Z_ChestButler_P.pak
+
+- Removido `RSDragonwilds-Z_ChestButler_Registry_P.pak` (sem `.utoc` correspondente, o UE 5.6 falhava com `IoStore container ...Registry_P.utoc not found`).
+- Embutido `AssetRegistry.bin` diretamente no `RSDragonwilds-Z_ChestButler_P.pak` (`2285` bytes, mount point `../../../RSDragonwilds/Plugins/Amd/FSR/`), mantendo o trio `RSDragonwilds-Z_ChestButler_P.{pak,utoc,ucas}` em `Content\Paks\~mods\`.
+- Reconstruído `dist/ChestButler-v1.1.0.zip` (100% extensões permitidas pelo CurseForge) e atualizada a Release `v1.1.0` no GitHub.

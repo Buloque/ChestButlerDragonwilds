@@ -60,7 +60,7 @@
 2. Extraia a pasta `RSDragonwilds` do `.zip` diretamente dentro da pasta raiz do jogo (ex.: `D:\SteamLibrary\steamapps\common\RSDragonwilds\`), mesclando as pastas quando solicitado.
 3. Verifique se os arquivos foram copiados para os 2 destinos:
    - `RSDragonwilds\Binaries\Win64\ue4ss\Mods\ChestButler\` (`enabled.txt` + `Scripts\`)
-   - `RSDragonwilds\Content\Paks\~mods\` (`RSDragonwilds-Z_ChestButler_P.{pak,utoc,ucas}` e `RSDragonwilds-Z_ChestButler_Registry_P.pak`)
+   - `RSDragonwilds\Content\Paks\~mods\` (`RSDragonwilds-Z_ChestButler_P.{pak,utoc,ucas}`)
 4. Abra o jogo normalmente.
 
 ---
