@@ -1,0 +1,18 @@
+# Build & external tools
+tools/RSDWCustomBuilds/
+tools/retoc/
+dist/
+
+# QA, spikes, logs & local user settings
+qa/
+spike/
+mod/ChestButler/butler.log
+mod/ChestButler/settings.txt
+mod/ChestButler/RuneSchema/
+
+# OS / Python / UE temp
+*.log
+*.dmp
+__pycache__/
+.DS_Store
+Thumbs.db
